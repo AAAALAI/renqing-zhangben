@@ -27,15 +27,19 @@ uni-app/
 │   ├── utils.js            类型定义、金额格式化、欠款计算
 │   ├── graph.js            关系图聚合、环形布局、SVG 生成、命中检测
 │   └── ui.js               全局弹层与提示状态
-└── static/tabbar/          底部导航图标（81×81 PNG，普通/选中各一套）
+└── static/
+    ├── tabbar/             底部导航图标（81×81 PNG，普通/选中各一套）
+    └── app-icons/          应用桌面图标（72/96/144/192 PNG，Android 各密度）
 ```
 
 ## 在 HBuilderX 中运行与打包
 
 1. 打开 HBuilderX →「文件 → 打开目录」，选择本目录 `uni-app`。
-2. 双击 `manifest.json`，点「重新获取 appid」（云打包必需），确认应用名称与图标。
+2. 双击 `manifest.json`，点「重新获取 appid」（云打包必需），确认应用名称 `礼尚往来`、版本 `1.3.0` 与图标无误。
 3. 真机运行：菜单「运行 → 运行到手机或模拟器」。
 4. 打包 APK：菜单「发行 → 原生App-云打包」，平台选 Android，证书可用 DCloud 公用测试证书。
+
+应用图标已按 Android 四档密度配好（`static/app-icons/`，由 `icons/icon-1024.png` 缩放生成），云打包会直接使用，不会出现 DCloud 默认图标。需要 iOS 图标时，在 HBuilderX 的 manifest 可视化界面点「一键生成所有图标」，会从 1024 原图补齐。
 
 ## 与单文件版的差异
 

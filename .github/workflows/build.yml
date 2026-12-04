@@ -1,8 +1,10 @@
 name: Build APK
 
+# 注意：本工作流构建的是 android/ 目录，其中内嵌的 index.html 仍是改造前的旧版
+# （无关系网络页、应用名仍为「人情账本」）。由于下方 Release 使用固定 tag
+# apk-latest 且 overwrite_files: true，一旦自动触发就会用旧版覆盖公开下载链接。
+# App 改由 HBuilderX 打 uni-app 包，故暂时关闭 push 自动触发，仅保留手动执行。
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
