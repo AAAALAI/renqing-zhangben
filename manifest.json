@@ -1,6 +1,6 @@
 {
-  "name": "人情账本 · 随礼与借款记录",
-  "short_name": "人情账本",
+  "name": "礼尚往来 · 随礼与借款记录",
+  "short_name": "礼尚往来",
   "description": "记录随礼往来与借款还款的本地小工具",
   "start_url": "./",
   "scope": "./",

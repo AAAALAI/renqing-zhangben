@@ -1,4 +1,4 @@
-/* 人情账本 Service Worker：离线可用 + 优先取最新 */
+/* 礼尚往来 Service Worker：离线可用 + 优先取最新 */
 const CACHE = 'renqing-zhangben-v1';
 
 self.addEventListener('install', (e) => {

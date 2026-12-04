@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>人情账本 · 随礼与借款记录</title>
+<title>礼尚往来 · 随礼与借款记录</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#C8402B">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -499,6 +499,124 @@ html, body {
 
 .hidden-file { display: none; }
 
+/* ===== 关系网络图 ===== */
+.graph-layout { display: block; }
+.graph-wrap {
+  position: relative; background: var(--card); border-radius: var(--radius);
+  box-shadow: var(--shadow); margin-bottom: 12px; overflow: hidden;
+}
+.graph-head { padding: 14px 16px 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.graph-head .card-title { margin-bottom: 0; }
+.graph-count { font-size: 11px; color: var(--ink-faint); white-space: nowrap; }
+.graph-filters { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px 12px; -webkit-overflow-scrolling: touch; }
+.graph-filters::-webkit-scrollbar { width: 0; height: 0; }
+.graph-filters .chip { padding: 6px 13px; font-size: 12px; }
+.graph-filters .chip.toggle { display: inline-flex; align-items: center; gap: 5px; }
+.graph-filters .chip.toggle::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--line); transition: background 0.18s;
+}
+.graph-filters .chip.toggle.active { background: var(--bg-soft); color: var(--ink); border-color: var(--line); box-shadow: none; }
+.graph-filters .chip.toggle.active::before { background: var(--red); }
+
+.graph-stage {
+  position: relative; width: 100%; height: 440px; touch-action: none; cursor: grab;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(200,64,43,0.05) 0%, rgba(200,64,43,0.02) 38%, transparent 70%),
+    var(--card);
+  border-top: 1px solid var(--line);
+  user-select: none; -webkit-user-select: none;
+}
+.graph-stage.grabbing { cursor: grabbing; }
+.graph-stage svg { width: 100%; height: 100%; display: block; overflow: hidden; }
+
+.graph-tools { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+.graph-tool {
+  width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,0.94);
+  border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--ink-soft); box-shadow: var(--shadow); transition: all 0.16s;
+}
+.graph-tool:hover { color: var(--red); border-color: var(--red); }
+.graph-tool:active { transform: scale(0.94); }
+
+.graph-legend {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 12px 16px 10px;
+  border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-soft);
+}
+.lg-item { display: inline-flex; align-items: center; gap: 6px; }
+.lg-line { width: 18px; height: 0; border-top: 3px solid var(--ink-faint); border-radius: 2px; }
+.lg-line.dash { border-top-style: dashed; border-top-width: 2px; }
+.lg-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-faint); }
+.graph-hint { padding: 0 16px 12px; font-size: 11px; color: var(--ink-faint); line-height: 1.6; }
+
+/* SVG 图元 */
+.g-peer { fill: none; stroke: var(--ink-faint); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.45; transition: opacity 0.2s, stroke-width 0.2s; }
+.g-peer.on { opacity: 0.85; stroke-width: 1.4; stroke: var(--ink-soft); }
+.g-edge { fill: none; stroke-linecap: round; cursor: pointer; transition: opacity 0.2s; }
+.g-edge-hit { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
+.g-arrow { transition: opacity 0.2s; }
+.g-label {
+  font-size: 10px; font-family: var(--font-num); fill: var(--ink-soft);
+  paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; pointer-events: none;
+}
+.g-label-date { font-size: 9px; font-family: var(--font-cn); fill: var(--ink-faint); paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+.g-node { cursor: pointer; transition: opacity 0.2s; }
+.g-node-circle { transition: stroke-width 0.2s, r 0.2s; }
+.g-node-name {
+  font-size: 11px; font-weight: 600; fill: var(--ink); text-anchor: middle;
+  paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none;
+}
+.g-node-sub { font-size: 9.5px; font-family: var(--font-num); fill: var(--ink-faint); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
+.g-dim { opacity: 0.16; }
+.g-pulse { animation: gPulse 1.6s ease-in-out infinite; }
+@keyframes gPulse { 0%,100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.35; } }
+
+/* 关系详情面板 */
+.graph-side { min-width: 0; }
+
+/* 窄屏：选中节点/连线后用底部面板展示关系详情，不遮挡图形 */
+.graph-sheet {
+  position: fixed; left: 50%; transform: translateX(-50%) translateY(105%);
+  bottom: 0; width: 100%; max-width: 480px; z-index: 150;
+  background: var(--bg); border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 32px rgba(44,36,32,0.18);
+  max-height: 42vh; display: flex; flex-direction: column;
+  transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+}
+.graph-sheet.show { transform: translateX(-50%) translateY(0); }
+.graph-sheet-head {
+  padding: 10px 16px 10px; display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--line); flex-shrink: 0;
+}
+.graph-sheet-head h3 { font-size: 15px; font-weight: 600; }
+.graph-sheet-body {
+  flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: 12px 16px calc(18px + var(--safe-bottom));
+}
+.graph-sheet-body .gd-card { box-shadow: none; background: transparent; padding: 0; margin-bottom: 14px; }
+@media (min-width: 900px) { .graph-sheet { display: none; } }
+.gd-card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; }
+.gd-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.gd-avatar {
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-weight: 700; font-size: 17px; box-shadow: 0 4px 10px rgba(44,36,32,0.14);
+}
+.gd-name { font-size: 17px; font-weight: 700; line-height: 1.3; }
+.gd-sub { font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
+.gd-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.gd-type { border-radius: 12px; padding: 10px 12px; background: var(--bg-soft); border-left: 3px solid var(--line); }
+.gd-type .t { font-size: 11px; color: var(--ink-soft); display: flex; align-items: center; gap: 5px; }
+.gd-type .v { font-size: 15px; font-weight: 700; font-family: var(--font-num); font-variant-numeric: tabular-nums; margin-top: 3px; letter-spacing: -0.02em; }
+.gd-type .s { font-size: 10.5px; color: var(--ink-faint); margin-top: 1px; }
+.gd-net {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 12px; border-radius: 12px; background: var(--bg-soft); font-size: 13px; margin-bottom: 12px;
+}
+.gd-net .v { font-weight: 700; font-family: var(--font-num); font-size: 15px; }
+.gd-section-title { font-size: 13px; color: var(--ink-soft); font-weight: 600; margin: 4px 0 8px; }
+.gd-empty { text-align: center; color: var(--ink-faint); font-size: 13px; padding: 14px 0; }
+.gd-tip { color: var(--ink-faint); font-size: 13px; line-height: 1.7; padding: 6px 2px; }
+
 /* ===== 桌面端响应式 ===== */
 @media (min-width: 900px) {
   html, body { overflow: auto; }
@@ -518,10 +636,11 @@ html, body {
     padding: 24px 14px; background: var(--card); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
   }
   .tabbar::before {
-    content: "人情账本"; display: block; font-size: 18px; font-weight: 700;
+    content: "礼尚往来"; display: block; font-size: 18px; font-weight: 700;
     color: var(--red); padding: 8px 14px 24px;
   }
   .tab-item {
+    flex: 0 0 auto;
     flex-direction: row; justify-content: flex-start; gap: 14px;
     padding: 13px 16px; font-size: 14px; letter-spacing: 0;
   }
@@ -538,6 +657,11 @@ html, body {
   .drawer { transform: translateX(100%); transition: transform 0.32s cubic-bezier(0.32,0.72,0,1); }
   .drawer.show { transform: translateX(0); }
   .drawer-mask { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .graph-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+  .graph-wrap { margin-bottom: 0; }
+  .graph-stage { height: 560px; }
+  .graph-side { position: sticky; top: 96px; }
+  .gd-card { margin-bottom: 0; }
 }
 
 @media (min-width: 1280px) {
@@ -557,7 +681,7 @@ html, body {
   <!-- 顶部栏 -->
   <div class="topbar">
     <div>
-      <h1 id="topbarTitle">人情账本</h1>
+      <h1 id="topbarTitle">礼尚往来</h1>
       <div class="sub" id="topbarSub">随礼往来 · 借款记录</div>
     </div>
     <button class="topbar-add" id="topbarAdd">
@@ -680,6 +804,56 @@ html, body {
       <div id="personDetail" style="display:none;"></div>
     </section>
 
+    <!-- ===== 视图：关系网络 ===== -->
+    <section class="view" id="view-graph">
+      <div class="graph-layout">
+        <div class="graph-wrap">
+          <div class="graph-head">
+            <div class="card-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><line x1="10.5" y1="7" x2="6.3" y2="15.8"/><line x1="13.5" y1="7" x2="17.7" y2="15.8"/><line x1="7.5" y1="18" x2="16.5" y2="18"/></svg>
+              往来关系网络
+            </div>
+            <span class="graph-count" id="graphCount"></span>
+          </div>
+
+          <div class="graph-filters" id="graphFilters">
+            <div class="chip active" data-gfilter="all">全部关系</div>
+            <div class="chip" data-gfilter="gift">随礼</div>
+            <div class="chip" data-gfilter="debt">借款</div>
+            <div class="chip" data-gfilter="unsettled">未结清</div>
+            <div class="chip toggle active" data-gtoggle="amount">金额标签</div>
+            <div class="chip toggle" data-gtoggle="peer">同事件关联</div>
+          </div>
+
+          <div class="graph-stage" id="graphStage">
+            <svg id="graphSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div class="graph-tools">
+              <div class="graph-tool" id="graphZoomIn" title="放大">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+              <div class="graph-tool" id="graphZoomOut" title="缩小">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </div>
+              <div class="graph-tool" id="graphReset" title="适应屏幕">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </div>
+          </div>
+
+          <div class="graph-legend">
+            <span class="lg-item"><span class="lg-line" style="border-top-color:var(--red)"></span>随礼送出（我→对方）</span>
+            <span class="lg-item"><span class="lg-line" style="border-top-color:var(--green)"></span>随礼收到（对方→我）</span>
+            <span class="lg-item"><span class="lg-line" style="border-top-color:var(--blue)"></span>我借出（我→对方）</span>
+            <span class="lg-item"><span class="lg-line" style="border-top-color:var(--amber)"></span>我借入（对方→我）</span>
+            <span class="lg-item"><span class="lg-line dash"></span>已结清 / 同事件关联</span>
+            <span class="lg-item"><span class="lg-dot" style="background:var(--red)"></span>线条越粗金额越大</span>
+          </div>
+          <div class="graph-hint">节点大小＝往来金额；线条越粗金额越大，箭头为资金流向；颜色越淡表示往来越久远；红色闪烁表示逾期。拖动平移、双指或滚轮缩放，点击节点或连线查看关系详情。</div>
+        </div>
+
+        <div class="graph-side" id="graphDetail"></div>
+      </div>
+    </section>
     <!-- ===== 视图：备份设置 ===== -->
     <section class="view" id="view-settings">
       <div class="card">
@@ -777,6 +951,10 @@ html, body {
     <div class="tab-item" data-view="persons">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
       <span>人物</span>
+    </div>
+    <div class="tab-item" data-view="graph">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><line x1="10.5" y1="7" x2="6.3" y2="15.8"/><line x1="13.5" y1="7" x2="17.7" y2="15.8"/><line x1="7.5" y1="18" x2="16.5" y2="18"/></svg>
+      <span>关系</span>
     </div>
     <div class="tab-item" data-view="settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -884,6 +1062,18 @@ html, body {
   </div>
   <div class="drawer-body" id="detailBody"></div>
   <div class="drawer-footer" id="detailFooter"></div>
+</div>
+
+<!-- ===== 底部面板：关系详情（窄屏） ===== -->
+<div class="graph-sheet" id="graphSheet">
+  <div class="drawer-handle"></div>
+  <div class="graph-sheet-head">
+    <h3>关系详情</h3>
+    <div class="drawer-close" id="graphSheetClose">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </div>
+  </div>
+  <div class="graph-sheet-body" id="graphSheetBody"></div>
 </div>
 
 <!-- ===== 抽屉：还款 ===== -->
@@ -1130,6 +1320,7 @@ html, body {
     renderHome();
     renderRecords();
     renderPersons();
+    renderGraph();
   }
 
   /* ===== 视图切换 ===== */
@@ -1141,14 +1332,23 @@ html, body {
       t.classList.toggle('active', t.dataset.view === view);
     });
     const titles = {
-      home: ['人情账本', '随礼往来 · 借款记录'],
+      home: ['礼尚往来', '随礼往来 · 借款记录'],
       records: ['全部记录', '所有往来流水'],
       persons: ['人物查询', '按姓名查看往来'],
+      graph: ['关系网络', '往来关系可视化'],
       settings: ['设置', '备份与数据管理']
     };
     document.getElementById('topbarTitle').textContent = titles[view][0];
     document.getElementById('topbarSub').textContent = titles[view][1];
     document.querySelector('.main').scrollTop = 0;
+    if (view !== 'graph') {
+      const sheet = document.getElementById('graphSheet');
+      if (sheet) sheet.classList.remove('show');
+    }
+    if (view === 'graph') {
+      // 视图由 display:none 变为可见后才能拿到真实尺寸
+      requestAnimationFrame(() => renderGraph());
+    }
   }
 
   document.querySelectorAll('.tab-item').forEach(tab => {
@@ -1472,9 +1672,14 @@ html, body {
       '</div>' +
     '</div>';
 
-    html += '<div style="margin-bottom:12px;"><button class="btn btn-ghost btn-sm" id="backPersonList">' +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg> 返回人物列表' +
-    '</button></div>';
+    html += '<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">' +
+      '<button class="btn btn-ghost btn-sm" id="backPersonList">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg> 返回人物列表' +
+      '</button>' +
+      '<button class="btn btn-ghost btn-sm" id="viewInGraph">' +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><line x1="10.5" y1="7" x2="6.3" y2="15.8"/><line x1="13.5" y1="7" x2="17.7" y2="15.8"/><line x1="7.5" y1="18" x2="16.5" y2="18"/></svg> 在关系网络中查看' +
+      '</button>' +
+    '</div>';
 
     html += '<div class="card-title" style="margin-bottom:8px;">全部往来（' + records.length + ' 条）</div>';
     html += records.map(r => recordCardHtml(r)).join('');
@@ -1484,6 +1689,14 @@ html, body {
       state.selectedPerson = null;
       renderPersons();
     });
+    const graphBtn = document.getElementById('viewInGraph');
+    if (graphBtn) {
+      graphBtn.addEventListener('click', () => {
+        graphState.selected = { kind: 'node', name: name };
+        resetGraphTransform();
+        switchView('graph');
+      });
+    }
     document.querySelectorAll('#personDetail .record-card').forEach(card => {
       card.addEventListener('click', () => openDetail(Number(card.dataset.id)));
     });
@@ -1494,6 +1707,661 @@ html, body {
     state.selectedPerson = null;
     renderPersons();
   });
+
+  /* ===== 关系网络图 ===== */
+  const EDGE_DEFS = [
+    { key: 'giveGift', label: '随礼送出', dir: 'out', color: 'var(--red)', group: 'gift' },
+    { key: 'receiveGift', label: '随礼收到', dir: 'in', color: 'var(--green)', group: 'gift' },
+    { key: 'lend', label: '我借出', dir: 'out', color: 'var(--blue)', group: 'debt' },
+    { key: 'borrow', label: '我借入', dir: 'in', color: 'var(--amber)', group: 'debt' }
+  ];
+
+  const graphState = {
+    filter: 'all',        // all | gift | debt | unsettled
+    showAmount: true,
+    showPeer: false,
+    selected: null,       // { kind:'node', name } | { kind:'edge', id, name }
+    scale: 1, tx: 0, ty: 0,
+    persons: [], edges: [], peers: []
+  };
+
+  function typeStat(p, key) {
+    return p.byType[key] || { amount: 0, remain: 0, count: 0, lastDate: '', overdue: false };
+  }
+
+  function attrHtml(str) {
+    return escapeHtml(String(str == null ? '' : str)).replace(/"/g, '&quot;');
+  }
+
+  function fmtShort(n) {
+    const v = Number(n) || 0;
+    if (v >= 10000) return '¥' + (v / 10000).toFixed(v >= 100000 ? 0 : 1) + '万';
+    return '¥' + Math.round(v);
+  }
+
+  function shortName(name) {
+    const s = String(name || '');
+    return s.length > 4 ? s.slice(0, 4) + '…' : s;
+  }
+
+  function nameInitial(name) {
+    const s = String(name || '').trim();
+    return s ? s.slice(0, 1) : '?';
+  }
+
+  function personOverdue(p) {
+    return !!((p.byType.lend && p.byType.lend.overdue) || (p.byType.borrow && p.byType.borrow.overdue));
+  }
+
+  function dominantType(p) {
+    let best = EDGE_DEFS[0], bestAmt = -1;
+    EDGE_DEFS.forEach(d => {
+      const t = typeStat(p, d.key);
+      if (t.amount > bestAmt) { bestAmt = t.amount; best = d; }
+    });
+    return best;
+  }
+
+  function recencyOpacity(lastDate) {
+    if (!lastDate) return 0.55;
+    const days = (Date.now() - new Date(lastDate).getTime()) / 86400000;
+    if (days <= 30) return 1;
+    if (days <= 365) return 1 - (days - 30) / 335 * 0.35;
+    return Math.max(0.4, 0.65 - (days - 365) / 365 * 0.25);
+  }
+
+  /* 按人聚合：每人每种关系一条边 */
+  function aggregatePersons() {
+    const map = {};
+    state.records.forEach(r => {
+      const name = (r.name || '').trim();
+      if (!name) return;
+      if (!map[name]) map[name] = { name: name, count: 0, lastDate: '', byType: {}, events: {}, records: [] };
+      const p = map[name];
+      const amt = Number(r.amount) || 0;
+      p.count++;
+      p.records.push(r);
+      if (r.date && (!p.lastDate || r.date > p.lastDate)) p.lastDate = r.date;
+      if (!p.byType[r.type]) p.byType[r.type] = { amount: 0, remain: 0, count: 0, lastDate: '', overdue: false };
+      const t = p.byType[r.type];
+      t.count++;
+      t.amount += amt;
+      if (r.date && (!t.lastDate || r.date > t.lastDate)) t.lastDate = r.date;
+      if (r.type === 'lend' || r.type === 'borrow') {
+        const rm = getRemain(r);
+        t.remain += rm;
+        if (rm > 0 && r.expectRepayDate && r.expectRepayDate < todayStr()) t.overdue = true;
+      }
+      if ((r.type === 'giveGift' || r.type === 'receiveGift') && r.eventTag && r.date) {
+        const k = r.eventTag + '@' + r.date;
+        p.events[k] = (p.events[k] || 0) + 1;
+      }
+    });
+    return map;
+  }
+
+  /* 椭圆环形布局：按角度槽位交错分环，保证任何两条连线都不会穿过节点 */
+  function layoutGraph(persons, W, H) {
+    const cx = W / 2, cy = H / 2;
+    const rx = Math.max(70, W / 2 - 54);
+    const ry = Math.max(70, H / 2 - 60);
+    const sorted = persons.slice().sort((a, b) => (b.strength - a.strength) || a.name.localeCompare(b.name, 'zh-CN'));
+    const n = sorted.length;
+    const maxStrength = n ? sorted[0].strength : 1;
+
+    const ringCount = n <= 12 ? 1 : (n <= 30 ? 2 : 3);
+    const fracs = ringCount === 1 ? [0.86] : (ringCount === 2 ? [0.55, 1] : [0.4, 0.7, 1]);
+    const slot = (Math.PI * 2) / n;
+    const ringStep = slot * ringCount;
+
+    sorted.forEach((p, i) => {
+      const ang = -Math.PI / 2 + slot * i;
+      const ri = i % ringCount;
+      const rr = Math.min(rx, ry) * fracs[ri];
+      const chord = ringCount === 1 ? 2 * Math.min(rx, ry) * fracs[0] * Math.sin(Math.PI / n) : 2 * rr * Math.sin(ringStep / 2);
+      const cap = Math.max(11, Math.min(25, chord / 2 - 13));
+      const t = maxStrength > 0 ? Math.sqrt(p.strength / maxStrength) : 0;
+      p.r = Math.max(11, Math.min(cap, 11 + t * 13));
+      p.x = cx + Math.cos(ang) * rx * fracs[ri];
+      p.y = cy + Math.sin(ang) * ry * fracs[ri];
+      p.angle = ang;
+      p.ring = ri;
+      p.below = Math.sin(ang) >= -0.15;
+    });
+    return { cx: cx, cy: cy, rx: rx, ry: ry };
+  }
+
+  /* 我 ↔ 某人 的连线几何（同方向多条关系用曲率错开） */
+  function edgeGeometry(node, center, idx, total, edge) {
+    const dx = node.x - center.x, dy = node.y - center.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len, uy = dy / len;
+    const nx = -uy, ny = ux;
+    const off = total > 1 ? (idx - (total - 1) / 2) * 22 : 0;
+    const sR = center.r + 5, eR = node.r + 7;
+    const sx = center.x + ux * sR + nx * off * 0.3;
+    const sy = center.y + uy * sR + ny * off * 0.3;
+    const ex = node.x - ux * eR + nx * off * 0.3;
+    const ey = node.y - uy * eR + ny * off * 0.3;
+    const mx = (sx + ex) / 2 + nx * off;
+    const my = (sy + ey) / 2 + ny * off;
+    const d = 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ' Q' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+    const tip = edge.dir === 'out' ? [ex, ey] : [sx, sy];
+    let vx = tip[0] - mx, vy = tip[1] - my;
+    const vl = Math.hypot(vx, vy) || 1;
+    vx /= vl; vy /= vl;
+    const sz = 7;
+    const p2x = tip[0] - vx * sz - vy * sz * 0.62, p2y = tip[1] - vy * sz + vx * sz * 0.62;
+    const p3x = tip[0] - vx * sz + vy * sz * 0.62, p3y = tip[1] - vy * sz - vx * sz * 0.62;
+    const arrow = 'M' + tip[0].toFixed(1) + ' ' + tip[1].toFixed(1) + ' L' + p2x.toFixed(1) + ' ' + p2y.toFixed(1) + ' L' + p3x.toFixed(1) + ' ' + p3y.toFixed(1) + ' Z';
+    // 标签：单条连线靠外侧放置；同一对节点的多条连线在曲线最分散的中段错开
+    const base = node.ring && node.ring > 0 ? 0.8 : 0.68;
+    const lt = total > 1
+      ? Math.min(0.86, Math.max(0.36, 0.5 + (idx - (total - 1) / 2) * 0.07))
+      : base;
+    const a1 = (1 - lt) * (1 - lt), a2 = 2 * (1 - lt) * lt, a3 = lt * lt;
+    const lx = a1 * sx + a2 * mx + a3 * ex;
+    const ly = a1 * sy + a2 * my + a3 * ey - 4;
+    return { d: d, arrow: arrow, lx: lx.toFixed(1), ly: ly.toFixed(1) };
+  }
+
+  /* 人物之间的「同日同事件」关联弧线：向远离中心的一侧弯曲，并绕开中心节点 */
+  function peerPath(a, b, center) {
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const cl = Math.hypot(dx, dy) || 1;
+    // 弦上离中心最近的点
+    const t = Math.max(0, Math.min(1, ((center.x - a.x) * dx + (center.y - a.y) * dy) / (cl * cl)));
+    const px = a.x + dx * t, py = a.y + dy * t;
+    const d = Math.hypot(px - center.x, py - center.y);
+    let nx = -dy / cl, ny = dx / cl;
+    if ((px - center.x) * nx + (py - center.y) * ny < 0) { nx = -nx; ny = -ny; }
+    let push = cl * 0.12;
+    if (d < 44) push += (44 - d) * 1.7;
+    const cxp = mx + nx * push, cyp = my + ny * push;
+    function shrink(node) {
+      const vx = cxp - node.x, vy = cyp - node.y;
+      const vl = Math.hypot(vx, vy) || 1;
+      return [node.x + vx / vl * (node.r + 4), node.y + vy / vl * (node.r + 4)];
+    }
+    const s = shrink(a), e = shrink(b);
+    return 'M' + s[0].toFixed(1) + ' ' + s[1].toFixed(1) + ' Q' + cxp.toFixed(1) + ' ' + cyp.toFixed(1) + ' ' + e[0].toFixed(1) + ' ' + e[1].toFixed(1);
+  }
+
+  function applyGraphTransform() {
+    const g = document.getElementById('gRoot');
+    if (g) g.setAttribute('transform', 'translate(' + graphState.tx.toFixed(1) + ',' + graphState.ty.toFixed(1) + ') scale(' + graphState.scale.toFixed(3) + ')');
+  }
+
+  function zoomGraph(factor, cx, cy) {
+    const ns = Math.min(3, Math.max(0.45, graphState.scale * factor));
+    const k = ns / graphState.scale;
+    graphState.tx = cx - (cx - graphState.tx) * k;
+    graphState.ty = cy - (cy - graphState.ty) * k;
+    graphState.scale = ns;
+    applyGraphTransform();
+  }
+
+  function resetGraphTransform() {
+    graphState.scale = 1; graphState.tx = 0; graphState.ty = 0;
+  }
+
+  function selectGraph(sel) {
+    graphState.selected = sel;
+    renderGraph();
+  }
+
+  function renderGraph() {
+    const stage = document.getElementById('graphStage');
+    const svg = document.getElementById('graphSvg');
+    if (!stage || !svg) return;
+    const W = stage.clientWidth, H = stage.clientHeight;
+    if (!W || !H) return; // 视图未显示，等切换到关系视图时再渲染
+    const detailEl = document.getElementById('graphDetail');
+    const countEl = document.getElementById('graphCount');
+
+    // 1) 聚合 + 按筛选条件生成节点与连线
+    const map = aggregatePersons();
+    const persons = [];
+    const edges = [];
+    Object.keys(map).forEach(name => {
+      const p = map[name];
+      const visible = EDGE_DEFS.filter(d => {
+        const t = typeStat(p, d.key);
+        if (!(t.amount > 0)) return false;
+        if (graphState.filter === 'gift') return d.group === 'gift';
+        if (graphState.filter === 'debt') return d.group === 'debt';
+        if (graphState.filter === 'unsettled') return d.group === 'debt' && t.remain > 0;
+        return true;
+      });
+      if (!visible.length) return;
+      visible.forEach(d => {
+        const t = typeStat(p, d.key);
+        edges.push({
+          id: name + '::' + d.key, name: name, type: d.key, label: d.label,
+          dir: d.dir, color: d.color, group: d.group,
+          amount: t.amount, remain: t.remain, count: t.count,
+          settled: d.group === 'debt' && t.remain <= 0,
+          overdue: !!t.overdue, lastDate: t.lastDate
+        });
+      });
+      p.strength = visible.reduce((s, d) => s + typeStat(p, d.key).amount, 0);
+      p.visibleTypes = visible;
+      persons.push(p);
+    });
+
+    graphState.persons = persons;
+    graphState.edges = edges;
+
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+
+    if (!persons.length) {
+      svg.innerHTML =
+        '<text x="' + (W / 2) + '" y="' + (H / 2 - 6) + '" text-anchor="middle" fill="var(--ink-soft)" font-size="14" font-weight="600">暂无可展示的往来关系</text>' +
+        '<text x="' + (W / 2) + '" y="' + (H / 2 + 16) + '" text-anchor="middle" fill="var(--ink-faint)" font-size="12">新增记录或切换筛选条件后，这里会自动生成关系网络</text>';
+      countEl.textContent = '';
+      graphState.selected = null;
+      graphState.peers = [];
+      const sheetEl = document.getElementById('graphSheet');
+      if (sheetEl) sheetEl.classList.remove('show');
+      detailEl.innerHTML = '<div class="gd-card"><div class="gd-tip">当前筛选条件下没有往来关系。<br>可切换筛选条件，或点击右上角「＋」新增一条记录。</div></div>';
+      return;
+    }
+
+    // 2) 布局
+    const geo = layoutGraph(persons, W, H);
+    const center = { x: geo.cx, y: geo.cy, r: 26 };
+    const byName = {};
+    persons.forEach(p => { byName[p.name] = p; });
+
+    // 3) 人物之间的同日同事件关联
+    const peers = [];
+    const keyOwners = {};
+    persons.forEach(p => {
+      Object.keys(p.events).forEach(k => { (keyOwners[k] = keyOwners[k] || []).push(p.name); });
+    });
+    const pairMap = {};
+    Object.keys(keyOwners).forEach(k => {
+      const arr = keyOwners[k];
+      for (let i = 0; i < arr.length; i++) {
+        for (let j = i + 1; j < arr.length; j++) {
+          const a = arr[i] < arr[j] ? arr[i] : arr[j];
+          const b = arr[i] < arr[j] ? arr[j] : arr[i];
+          const id = a + '||' + b;
+          if (!pairMap[id]) pairMap[id] = { a: a, b: b, keys: [] };
+          pairMap[id].keys.push(k);
+        }
+      }
+    });
+    Object.keys(pairMap).forEach(id => peers.push(pairMap[id]));
+    peers.sort((x, y) => y.keys.length - x.keys.length);
+    if (peers.length > 36) peers.length = 36;
+    graphState.peers = peers;
+
+    // 4) 选中态
+    const sel = graphState.selected;
+    const hasSel = !!sel;
+    const selName = sel ? sel.name : null;
+    const relatedEdges = {};
+    if (sel) {
+      if (sel.kind === 'edge') relatedEdges[sel.id] = true;
+      else edges.forEach(e => { if (e.name === sel.name) relatedEdges[e.id] = true; });
+    }
+
+    const maxAmt = edges.reduce((m, e) => Math.max(m, e.amount), 0) || 1;
+    const groups = {};
+    edges.forEach(e => { (groups[e.name] = groups[e.name] || []).push(e); });
+    // 每个人只给金额最大的那条连线显示标签，避免同一对节点的多条标签互相压盖
+    const topEdgeId = {};
+    edges.forEach(e => {
+      if (!topEdgeId[e.name] || e.amount > topEdgeId[e.name].amount) topEdgeId[e.name] = e;
+    });
+
+    let html = '<g id="gRoot" transform="translate(' + graphState.tx.toFixed(1) + ',' + graphState.ty.toFixed(1) + ') scale(' + graphState.scale.toFixed(3) + ')">';
+
+    // 同事件关联弧线（最底层）：总览默认不画，选中人物或打开开关后才显示，避免连线混乱
+    peers.forEach(pr => {
+      const a = byName[pr.a], b = byName[pr.b];
+      if (!a || !b) return;
+      const on = hasSel && (selName === pr.a || selName === pr.b);
+      if (!graphState.showPeer && !on) return;
+      const dim = hasSel && !on;
+      html += '<path class="g-peer' + (on ? ' on' : '') + (dim ? ' g-dim' : '') + '" d="' + peerPath(a, b, center) + '">' +
+        '<title>' + escapeHtml(pr.a + ' 与 ' + pr.b + '：' + pr.keys.length + ' 个同日同事件') + '</title></path>';
+    });
+
+    // 关系连线
+    edges.forEach(e => {
+      const p = byName[e.name];
+      if (!p) return;
+      const list = groups[e.name] || [e];
+      const g = edgeGeometry(p, center, list.indexOf(e), list.length, e);
+      const w = 1.6 + 6.4 * Math.pow(e.amount / maxAmt, 0.55);
+      const rel = !!relatedEdges[e.id];
+      const dim = hasSel && !rel;
+      const op = recencyOpacity(e.lastDate);
+      const dash = e.settled ? ' stroke-dasharray="5 5"' : '';
+      html += '<g data-edge="' + attrHtml(e.id) + '">';
+      html += '<path class="g-edge-hit" d="' + g.d + '"></path>';
+      html += '<path class="g-edge' + (dim ? ' g-dim' : '') + (e.overdue ? ' g-pulse' : '') + '" d="' + g.d + '" style="stroke:' + e.color + ';stroke-width:' + w.toFixed(1) + 'px;stroke-opacity:' + op.toFixed(2) + ';"' + dash + '></path>';
+      html += '<path class="g-arrow' + (dim ? ' g-dim' : '') + '" d="' + g.arrow + '" style="fill:' + e.color + ';fill-opacity:' + op.toFixed(2) + ';"></path>';
+      let showLabel = false;
+      if (graphState.showAmount) {
+        if (sel && sel.kind === 'edge') showLabel = rel;
+        else if (sel) showLabel = rel && topEdgeId[e.name] === e;
+        else showLabel = edges.length <= 12 || e.amount >= maxAmt * 0.75;
+      }
+      if (showLabel) {
+        const labelText = (e.group === 'debt' && e.remain > 0) ? '剩' + fmtShort(e.remain) : fmtShort(e.amount);
+        html += '<text class="g-label" x="' + g.lx + '" y="' + g.ly + '" text-anchor="middle">' + labelText + '</text>';
+        if (sel && sel.kind === 'edge' && rel && e.lastDate) {
+          html += '<text class="g-label-date" x="' + g.lx + '" y="' + (parseFloat(g.ly) + 11) + '" text-anchor="middle">' + escapeHtml(e.lastDate) + '</text>';
+        }
+      }
+      html += '</g>';
+    });
+
+    // 人物节点
+    persons.forEach(p => {
+      const dom = dominantType(p);
+      const isSel = hasSel && selName === p.name;
+      const dim = hasSel && !isSel;
+      html += '<g class="g-node' + (dim ? ' g-dim' : '') + '" data-node="' + attrHtml(p.name) + '">';
+      if (isSel) {
+        html += '<circle cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + (p.r + 6).toFixed(1) + '" style="fill:none;stroke:' + dom.color + ';stroke-width:1.5px;stroke-opacity:0.35;"></circle>';
+      }
+      html += '<circle class="g-node-circle" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="' + p.r.toFixed(1) + '" style="fill:#fff;stroke:' + dom.color + ';stroke-width:' + (isSel ? 3.5 : 2.2) + 'px;"></circle>';
+      html += '<text x="' + p.x.toFixed(1) + '" y="' + (p.y + p.r * 0.34).toFixed(1) + '" text-anchor="middle" style="font-size:' + Math.min(15, Math.max(10, p.r * 0.66)).toFixed(0) + 'px;font-weight:700;fill:' + dom.color + ';pointer-events:none;">' + escapeHtml(nameInitial(p.name)) + '</text>';
+      // 标签沿径向朝外排布：下半环在节点下方，上半环在节点上方，避免压住连线
+      const nameY = p.below ? p.y + p.r + 13 : p.y - p.r - 15;
+      const subY = p.below ? p.y + p.r + 25 : p.y - p.r - 4;
+      html += '<text class="g-node-name" x="' + p.x.toFixed(1) + '" y="' + nameY.toFixed(1) + '">' + escapeHtml(shortName(p.name)) + '</text>';
+      if (isSel || W >= 500) {
+        html += '<text class="g-node-sub" x="' + p.x.toFixed(1) + '" y="' + subY.toFixed(1) + '">' + fmtShort(p.strength) + '</text>';
+      }
+      if (personOverdue(p)) {
+        const bx = (p.x + p.r * 0.72).toFixed(1), by = (p.y - p.r * 0.72).toFixed(1);
+        html += '<circle cx="' + bx + '" cy="' + by + '" r="6.5" style="fill:var(--red);stroke:#fff;stroke-width:1.5px;"></circle>';
+        html += '<text x="' + bx + '" y="' + (parseFloat(by) + 3.2).toFixed(1) + '" text-anchor="middle" style="font-size:9px;font-weight:700;fill:#fff;pointer-events:none;">!</text>';
+      }
+      html += '</g>';
+    });
+
+    // 中心节点「我」
+    html += '<g class="g-node" data-node="__me__">';
+    html += '<circle cx="' + center.x + '" cy="' + center.y + '" r="' + center.r + '" style="fill:var(--red);stroke:#fff;stroke-width:3px;"></circle>';
+    html += '<text x="' + center.x + '" y="' + (center.y + 5) + '" text-anchor="middle" style="font-size:14px;font-weight:700;fill:#fff;pointer-events:none;">我</text>';
+    html += '</g>';
+
+    html += '</g>';
+    svg.innerHTML = html;
+
+    countEl.textContent = persons.length + ' 位对象 · ' + edges.length + ' 条关系' + (graphState.showPeer && peers.length ? ' · ' + peers.length + ' 组同事件' : '');
+
+    renderGraphDetail();
+  }
+
+  function renderGraphDetail() {
+    const sideEl = document.getElementById('graphDetail');
+    const sheet = document.getElementById('graphSheet');
+    const sheetBody = document.getElementById('graphSheetBody');
+    if (!sideEl) return;
+    const sel = graphState.selected;
+    const isWide = window.innerWidth >= 900;
+
+    function bindRecords(scope) {
+      scope.querySelectorAll('.record-card').forEach(c => c.addEventListener('click', () => openDetail(Number(c.dataset.id))));
+    }
+
+    // 未选中：关系概览（始终显示在图形下方/右侧）
+    if (!sel) {
+      const persons = graphState.persons, edges = graphState.edges;
+      const totalAmt = edges.reduce((s, e) => s + e.amount, 0);
+      const top = persons.slice().sort((a, b) => b.strength - a.strength).slice(0, 5);
+      let html = '<div class="gd-card">';
+      html += '<div class="gd-section-title">关系概览</div>';
+      html += '<div class="gd-net"><span>往来对象</span><span class="v">' + persons.length + ' 位</span></div>';
+      html += '<div class="gd-net"><span>关系连线</span><span class="v">' + edges.length + ' 条</span></div>';
+      html += '<div class="gd-net"><span>关系金额合计</span><span class="v">' + fmtMoney(totalAmt) + '</span></div>';
+      if (top.length) {
+        html += '<div class="gd-section-title" style="margin-top:14px;">往来最密切</div>';
+        top.forEach(p => {
+          html += '<div class="stat-row" data-gperson="' + attrHtml(p.name) + '" style="cursor:pointer;">' +
+            '<span class="k">' + escapeHtml(p.name) + '</span>' +
+            '<span class="v">' + fmtMoney(p.strength) + '</span></div>';
+        });
+      }
+      html += '<div class="gd-tip" style="margin-top:10px;">点击图中的节点或连线，可查看该关系的类型、金额、时间与明细记录。</div>';
+      html += '</div>';
+      sideEl.innerHTML = html;
+      sideEl.querySelectorAll('[data-gperson]').forEach(row => {
+        row.addEventListener('click', () => selectGraph({ kind: 'node', name: row.getAttribute('data-gperson') }));
+      });
+      if (sheet) sheet.classList.remove('show');
+      return;
+    }
+
+    let html = '';
+
+    // 选中人物节点
+    if (sel.kind === 'node') {
+      const p = graphState.persons.find(x => x.name === sel.name);
+      if (!p) { sideEl.innerHTML = ''; if (sheet) sheet.classList.remove('show'); return; }
+      const dom = dominantType(p);
+      html += '<div class="gd-card">';
+      html += '<div class="gd-head">' +
+        '<div class="gd-avatar" style="background:' + dom.color + '">' + escapeHtml(nameInitial(p.name)) + '</div>' +
+        '<div><div class="gd-name">' + escapeHtml(p.name) + '</div>' +
+        '<div class="gd-sub">共 ' + p.count + ' 笔往来' + (p.lastDate ? ' · 最近 ' + p.lastDate : '') + '</div></div></div>';
+      html += '<div class="gd-types">';
+      EDGE_DEFS.forEach(d => {
+        const t = typeStat(p, d.key);
+        if (!(t.amount > 0)) return;
+        html += '<div class="gd-type" style="border-left-color:' + d.color + '">' +
+          '<div class="t">' + d.label + '</div>' +
+          '<div class="v">' + fmtMoney(t.amount) + '</div>' +
+          '<div class="s">' + t.count + ' 笔' + (d.group === 'debt' ? ' · 剩余 ' + fmtShort(t.remain) : '') + '</div></div>';
+      });
+      html += '</div>';
+      const giftNet = typeStat(p, 'receiveGift').amount - typeStat(p, 'giveGift').amount;
+      html += '<div class="gd-net"><span>随礼差额（收到−送出）</span><span class="v" style="color:' + (giftNet >= 0 ? 'var(--green)' : 'var(--red)') + '">' +
+        (giftNet >= 0 ? '+' : '−') + fmtMoney(Math.abs(giftNet)) + '</span></div>';
+      const debtNet = typeStat(p, 'lend').remain - typeStat(p, 'borrow').remain;
+      html += '<div class="gd-net"><span>借款余额（欠我−我欠）</span><span class="v" style="color:' + (debtNet >= 0 ? 'var(--blue)' : 'var(--amber)') + '">' +
+        (debtNet >= 0 ? '+' : '−') + fmtMoney(Math.abs(debtNet)) + '</span></div>';
+      if (personOverdue(p)) {
+        html += '<div class="gd-net" style="background:var(--red-soft);color:var(--red-deep);"><span>⚠ 存在逾期未还借款</span></div>';
+      }
+      html += '<button class="btn btn-ghost btn-block btn-sm" id="graphOpenPerson">查看全部往来记录</button>';
+      html += '</div>';
+
+      const recs = p.records.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 5);
+      html += '<div class="gd-card"><div class="gd-section-title">最近往来</div>' + recs.map(r => recordCardHtml(r)).join('') + '</div>';
+    } else {
+      // 选中连线
+      const e = graphState.edges.find(x => x.id === sel.id);
+      if (!e) { sideEl.innerHTML = ''; if (sheet) sheet.classList.remove('show'); return; }
+      const arrow = e.dir === 'out' ? '我 → ' + e.name : e.name + ' → 我';
+      html += '<div class="gd-card">';
+      html += '<div class="gd-head">' +
+        '<div class="gd-avatar" style="background:' + e.color + '">' + escapeHtml(e.label.slice(0, 1)) + '</div>' +
+        '<div><div class="gd-name">' + escapeHtml(arrow) + '</div>' +
+        '<div class="gd-sub">' + e.label + ' · ' + e.count + ' 笔' + (e.lastDate ? ' · 最近 ' + e.lastDate : '') + '</div></div></div>';
+      html += '<div class="gd-net"><span>关系金额</span><span class="v">' + fmtMoney(e.amount) + '</span></div>';
+      if (e.group === 'debt') {
+        html += '<div class="gd-net"><span>剩余未结</span><span class="v" style="color:' + (e.remain > 0 ? 'var(--red)' : 'var(--green)') + '">' + fmtMoney(e.remain) + '</span></div>';
+        html += '<div class="gd-net"><span>状态</span><span class="v" style="font-size:13px">' + (e.settled ? '已结清' : (e.overdue ? '已逾期' : '未结清')) + '</span></div>';
+      }
+      html += '<div class="gd-section-title" style="margin-top:14px;">该关系下的记录</div>';
+      const recs = state.records.filter(r => r.name === e.name && r.type === e.type)
+        .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      html += recs.slice(0, 5).map(r => recordCardHtml(r)).join('');
+      html += '</div>';
+    }
+
+    // 宽屏写右侧栏，窄屏写底部面板（不遮挡图形）
+    const target = isWide ? sideEl : sheetBody;
+    if (!target) return;
+    target.innerHTML = html;
+    bindRecords(target);
+
+    const openBtn = target.querySelector('#graphOpenPerson');
+    if (openBtn) {
+      openBtn.addEventListener('click', () => {
+        const p = graphState.persons.find(x => x.name === sel.name);
+        if (!p) return;
+        if (sheet) sheet.classList.remove('show');
+        state.selectedPerson = p.name;
+        switchView('persons');
+        renderPersons();
+      });
+    }
+
+    if (isWide) {
+      if (sheet) sheet.classList.remove('show');
+    } else if (sheet) {
+      sheet.classList.add('show');
+    }
+  }
+
+  /* 点击拾取：节点 / 连线 / 空白 */
+  function handleGraphPick(target) {
+    if (!target || !target.closest) return;
+    const nodeEl = target.closest('[data-node]');
+    if (nodeEl) {
+      const name = nodeEl.getAttribute('data-node');
+      if (name === '__me__') { selectGraph(null); return; }
+      const cur = graphState.selected;
+      if (cur && cur.kind === 'node' && cur.name === name) selectGraph(null);
+      else selectGraph({ kind: 'node', name: name });
+      return;
+    }
+    const edgeEl = target.closest('[data-edge]');
+    if (edgeEl) {
+      const id = edgeEl.getAttribute('data-edge');
+      const cur = graphState.selected;
+      if (cur && cur.kind === 'edge' && cur.id === id) selectGraph(null);
+      else selectGraph({ kind: 'edge', id: id, name: id.split('::')[0] });
+      return;
+    }
+    selectGraph(null);
+  }
+
+  function bindGraphInteractions() {
+    const stage = document.getElementById('graphStage');
+    if (!stage || stage._graphBound) return;
+    stage._graphBound = true;
+
+    const pointers = {};
+    let startX = 0, startY = 0, startTx = 0, startTy = 0;
+    let pinchDist = 0, pinchScale = 1, moved = 0, downTarget = null;
+
+    function pts() { return Object.keys(pointers).map(k => pointers[k]); }
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+    stage.addEventListener('pointerdown', function(e) {
+      if (e.target.closest && e.target.closest('.graph-tool')) return;
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      const list = pts();
+      if (list.length === 1) {
+        startX = e.clientX; startY = e.clientY;
+        startTx = graphState.tx; startTy = graphState.ty;
+        moved = 0; downTarget = e.target;
+      } else if (list.length === 2) {
+        pinchDist = dist(list[0], list[1]);
+        pinchScale = graphState.scale;
+        moved = 999;
+      }
+      stage.classList.add('grabbing');
+    });
+
+    stage.addEventListener('pointermove', function(e) {
+      if (!pointers[e.pointerId]) return;
+      pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      const list = pts();
+      if (list.length === 1) {
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+        graphState.tx = startTx + dx;
+        graphState.ty = startTy + dy;
+        applyGraphTransform();
+      } else if (list.length === 2 && pinchDist > 0) {
+        const d = dist(list[0], list[1]);
+        const rect = stage.getBoundingClientRect();
+        const mx = (list[0].x + list[1].x) / 2 - rect.left;
+        const my = (list[0].y + list[1].y) / 2 - rect.top;
+        zoomGraph(pinchScale * d / pinchDist / graphState.scale, mx, my);
+        moved = 999;
+      }
+    });
+
+    function onUp(e) {
+      if (!pointers[e.pointerId]) return;
+      delete pointers[e.pointerId];
+      const list = pts();
+      if (list.length === 0) {
+        stage.classList.remove('grabbing');
+        if (moved < 6 && downTarget) handleGraphPick(downTarget);
+        downTarget = null;
+      } else if (list.length === 1) {
+        startX = list[0].x; startY = list[0].y;
+        startTx = graphState.tx; startTy = graphState.ty;
+      }
+    }
+    stage.addEventListener('pointerup', onUp);
+    stage.addEventListener('pointercancel', onUp);
+
+    stage.addEventListener('wheel', function(e) {
+      e.preventDefault();
+      const rect = stage.getBoundingClientRect();
+      zoomGraph(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
+    }, { passive: false });
+
+    document.getElementById('graphZoomIn').addEventListener('click', function() {
+      zoomGraph(1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+    });
+    document.getElementById('graphZoomOut').addEventListener('click', function() {
+      zoomGraph(1 / 1.25, stage.clientWidth / 2, stage.clientHeight / 2);
+    });
+    document.getElementById('graphReset').addEventListener('click', function() {
+      resetGraphTransform();
+      applyGraphTransform();
+    });
+
+    document.getElementById('graphSheetClose').addEventListener('click', function() {
+      selectGraph(null);
+    });
+
+    document.getElementById('graphFilters').addEventListener('click', function(e) {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      const f = chip.dataset.gfilter;
+      const t = chip.dataset.gtoggle;
+      if (f) {
+        graphState.filter = f;
+        document.querySelectorAll('#graphFilters [data-gfilter]').forEach(c => c.classList.toggle('active', c === chip));
+        graphState.selected = null;
+        resetGraphTransform();
+        renderGraph();
+      } else if (t) {
+        if (t === 'amount') graphState.showAmount = !graphState.showAmount;
+        if (t === 'peer') graphState.showPeer = !graphState.showPeer;
+        chip.classList.toggle('active', t === 'amount' ? graphState.showAmount : graphState.showPeer);
+        renderGraph();
+      }
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', function() {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function() {
+        if (state.currentView === 'graph') renderGraph();
+      }, 160);
+    });
+  }
+
+  bindGraphInteractions();
 
   /* ===== 新增/编辑表单 ===== */
   function openForm(editId) {
@@ -1785,7 +2653,7 @@ html, body {
   document.getElementById('btnExportJson').addEventListener('click', async () => {
     const data = await dbGetAll();
     const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), records: data }, null, 2)], { type: 'application/json' });
-    downloadBlob(blob, '人情账本备份_' + todayStr() + '.json');
+    downloadBlob(blob, '礼尚往来备份_' + todayStr() + '.json');
     localStorage.setItem('lastBackupAt', String(Date.now()));
     showToast('已导出 JSON 备份');
   });
@@ -1806,9 +2674,36 @@ html, body {
     });
     const csv = '\uFEFF' + [headers, ...rows].map(row => row.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-    downloadBlob(blob, '人情账本_' + todayStr() + '.csv');
+    downloadBlob(blob, '礼尚往来_' + todayStr() + '.csv');
     showToast('已导出 CSV 表格');
   });
+
+  // HBuilderX 5+App 环境：把文件写进应用文档目录（plus.io）
+  function saveByPlus(blob, filename) {
+    try {
+      const reader = new FileReader();
+      reader.onloadend = function() {
+        const dataUrl = String(reader.result || '');
+        const b64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+        window.plus.io.requestFileSystem(window.plus.io.PRIVATE_DOC, function(fs) {
+          fs.root.getFile(filename, { create: true }, function(fileEntry) {
+            fileEntry.createWriter(function(writer) {
+              writer.onwrite = function() { showToast('已保存：' + filename); };
+              writer.onerror = function() { showToast('保存失败，请重试'); };
+              if (typeof writer.writeAsBinary === 'function') {
+                writer.writeAsBinary(b64);
+              } else {
+                writer.write(dataUrl);
+              }
+            }, function() { showToast('保存失败，请重试'); });
+          }, function() { showToast('保存失败，请重试'); });
+        }, function() { showToast('保存失败，请重试'); });
+      };
+      reader.readAsDataURL(blob);
+    } catch (err) {
+      showToast('保存失败：' + (err && err.message ? err.message : '未知错误'));
+    }
+  }
 
   function downloadBlob(blob, filename) {
     // Android App 内没有下载管理器，改为通过原生桥接把文件写入手机「下载」目录
@@ -1820,6 +2715,11 @@ html, body {
         window.AndroidBridge.saveFile(filename, blob.type || 'application/octet-stream', b64);
       };
       reader.readAsDataURL(blob);
+      return;
+    }
+    // HBuilderX 5+App
+    if (window.plus && window.plus.io && typeof window.plus.io.requestFileSystem === 'function') {
+      saveByPlus(blob, filename);
       return;
     }
     const url = URL.createObjectURL(blob);
