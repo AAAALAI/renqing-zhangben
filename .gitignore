@@ -22,3 +22,13 @@ Thumbs.db
 # Backup & local workspace data
 *.bak
 .workbuddy/
+
+# HBuilderX 打包工程（由 build-hbuilderx.js 生成）
+hbuilderx-app/
+unpackage/
+
+# 本地打包产物
+apk-release/
+
+# uni-app 构建产物与依赖
+node_modules/

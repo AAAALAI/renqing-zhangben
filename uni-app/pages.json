@@ -1,0 +1,92 @@
+{
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^(top-bar|fab-add|record-sheets)$": "@/components/$1.vue"
+    }
+  },
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationBarTitleText": "礼尚往来",
+        "enablePullDownRefresh": false
+      }
+    },
+    {
+      "path": "pages/records/index",
+      "style": {
+        "navigationBarTitleText": "全部记录"
+      }
+    },
+    {
+      "path": "pages/persons/index",
+      "style": {
+        "navigationBarTitleText": "人物查询"
+      }
+    },
+    {
+      "path": "pages/graph/index",
+      "style": {
+        "navigationBarTitleText": "关系网络"
+      }
+    },
+    {
+      "path": "pages/settings/index",
+      "style": {
+        "navigationBarTitleText": "设置"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "礼尚往来",
+    "navigationBarBackgroundColor": "#FAF7F2",
+    "backgroundColor": "#FAF7F2",
+    "backgroundColorTop": "#FAF7F2",
+    "backgroundColorBottom": "#FAF7F2"
+  },
+  "tabBar": {
+    "color": "#A2958A",
+    "selectedColor": "#C8402B",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "fontSize": "10px",
+    "iconWidth": "22px",
+    "spacing": "3px",
+    "height": "54px",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-on.png"
+      },
+      {
+        "pagePath": "pages/records/index",
+        "text": "记录",
+        "iconPath": "static/tabbar/records.png",
+        "selectedIconPath": "static/tabbar/records-on.png"
+      },
+      {
+        "pagePath": "pages/persons/index",
+        "text": "人物",
+        "iconPath": "static/tabbar/persons.png",
+        "selectedIconPath": "static/tabbar/persons-on.png"
+      },
+      {
+        "pagePath": "pages/graph/index",
+        "text": "关系",
+        "iconPath": "static/tabbar/graph.png",
+        "selectedIconPath": "static/tabbar/graph-on.png"
+      },
+      {
+        "pagePath": "pages/settings/index",
+        "text": "设置",
+        "iconPath": "static/tabbar/settings.png",
+        "selectedIconPath": "static/tabbar/settings-on.png"
+      }
+    ]
+  }
+}
